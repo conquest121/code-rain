@@ -12,9 +12,12 @@ Open https://conquest121.github.io/code-rain/ on a phone, TV or computer, or dow
 | 2 | Gold |
 | 3 | Electric purple |
 | F | Full screen |
-| Tap or click | Next color |
+| Tap, click or swipe right | Next color |
+| Swipe left | Previous color |
 
 The color changes by itself every 5 minutes.
+
+To stay on one color, add `#green`, `#gold` or `#purple` to the end of the address.
 
 ## Use it as a Windows screensaver or moving wallpaper
 

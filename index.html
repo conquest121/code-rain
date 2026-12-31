@@ -7,14 +7,25 @@
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
 canvas{display:block;width:100vw;height:100vh}
-#hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);font:15px/1.4 system-ui,sans-serif;color:#cfd8dc;background:rgba(0,0,0,.65);padding:8px 16px;border-radius:8px;transition:opacity 1s;text-align:center}
+canvas{touch-action:none}
+html,body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#menu{position:fixed;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;background:rgba(0,0,0,.7);padding:8px;border-radius:12px;transition:opacity .6s}
+#menu.off{opacity:0;pointer-events:none}
+#menu button{font:600 16px/1 system-ui,sans-serif;min-height:48px;padding:0 16px;border-radius:8px;border:1px solid currentColor;background:#000;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+#menu button.on{background:currentColor}
+#menu button.on span{color:#000}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hint">1 green rain &nbsp; 2 gold rain &nbsp; 3 electric purple &nbsp; F full screen<br>Tap or click to change color</div>
+<div id="menu">
+<button data-m="0" style="color:#22e06a"><span>Green</span></button>
+<button data-m="1" style="color:#e0ad2c"><span>Gold</span></button>
+<button data-m="2" style="color:#c05cff"><span>Purple</span></button>
+<button id="full" style="color:#cfd8dc"><span>Full</span></button>
+</div>
 <script>
-const c=document.getElementById('c'),g=c.getContext('2d',{alpha:false}),hint=document.getElementById('hint');
+const c=document.getElementById('c'),g=c.getContext('2d',{alpha:false}),menu=document.getElementById('menu');
 const CHARS='0123456789ABCDEFGHJKLMNPQRSTUVWXYZ<>[]{}/\\+=*#%&$ΔΣΩΨλπ';
 const CELL=20,ROTATE_MS=5*60*1000;
 const PAL={green:['#d8ffe4','#22e06a'],gold:['#fff6d8','#d9a520'],purple:['#fbeaff','#b026ff']};
@@ -47,10 +58,13 @@ function rainStep(p){
 }
 function cell(x,r){g.fillStyle='#000';g.fillRect(x-CELL/2,r*CELL,CELL,CELL)}
 
-function setMode(m,t){mode=m;lastSwitch=t;reset()}
+function setMode(m,t){mode=m;lastSwitch=t;reset();mark()}
+function mark(){menu.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',+x.dataset.m===mode))}
+// Adding #green, #gold or #purple to the address starts on that color and stays there.
+const fixed=MODES.indexOf(location.hash.slice(1).toLowerCase());if(fixed>=0)mode=fixed;
 function frame(t){
   const dt=Math.min(.1,(t-prev)/1000);prev=t;
-  if(t-lastSwitch>ROTATE_MS)setMode((mode+1)%MODES.length,t);
+  if(fixed<0&&t-lastSwitch>ROTATE_MS)setMode((mode+1)%MODES.length,t);
   const m=MODES[mode];
   {acc+=dt;while(acc>=1/24){rainStep(PAL[m]);acc-=1/24}}
   requestAnimationFrame(frame);
@@ -58,16 +72,27 @@ function frame(t){
 addEventListener('resize',size);
 addEventListener('keydown',e=>{
   if('123'.includes(e.key))setMode(+e.key-1,performance.now());
-  if(e.key.toLowerCase()==='f')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+  if(e.key.toLowerCase()==='f')full();
 });
-addEventListener('click',()=>setMode((mode+1)%MODES.length,performance.now()));
+const root=document.documentElement;
+function full(){document.fullscreenElement?document.exitFullscreen():root.requestFullscreen?.().catch(()=>{})}
+if(!root.requestFullscreen)document.getElementById('full').remove();else document.getElementById('full').addEventListener('click',full);
+menu.querySelectorAll('[data-m]').forEach(x=>x.addEventListener('click',()=>{setMode(+x.dataset.m,performance.now());wake()}));
+// iPhones do not send click for taps on a plain page, so listen for the finger lifting instead.
+// Tap or swipe right for the next color, swipe left for the previous one.
+const step=n=>{setMode((mode+n+MODES.length)%MODES.length,performance.now());wake()};
+let downX=null;
+if(window.PointerEvent){
+  c.addEventListener('pointerdown',e=>{downX=e.clientX;c.setPointerCapture?.(e.pointerId)});
+  c.addEventListener('pointerup',e=>{if(downX!==null)step(e.clientX-downX<-40?-1:1);downX=null});
+  c.addEventListener('pointercancel',()=>downX=null);
+}else c.addEventListener('click',()=>step(1));
 // Ask phones and TVs that support it to keep the screen on.
 const stayOn=()=>{if(document.visibilityState==='visible')navigator.wakeLock?.request('screen').catch(()=>{})};
 document.addEventListener('visibilitychange',stayOn);stayOn();
 let idle;
-function wake(){document.body.style.cursor='';clearTimeout(idle);idle=setTimeout(()=>document.body.style.cursor='none',2500)}
-addEventListener('mousemove',wake);wake();
-setTimeout(()=>hint.style.opacity=0,6000);
+function wake(){document.body.style.cursor='';menu.classList.remove('off');clearTimeout(idle);idle=setTimeout(()=>{document.body.style.cursor='none';menu.classList.add('off')},6000)}
+addEventListener('mousemove',wake);wake();mark();
 size();requestAnimationFrame(t=>{prev=lastSwitch=t;frame(t)});
 </script>
 </body>
