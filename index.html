@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code Rain</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh}
+#hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);font:15px/1.4 system-ui,sans-serif;color:#cfd8dc;background:rgba(0,0,0,.65);padding:8px 16px;border-radius:8px;transition:opacity 1s;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">1 green rain &nbsp; 2 gold rain &nbsp; 3 electric purple &nbsp; F full screen</div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d',{alpha:false}),hint=document.getElementById('hint');
+const CHARS='0123456789ABCDEFGHJKLMNPQRSTUVWXYZ<>[]{}/\\+=*#%&$ΔΣΩΨλπ';
+const CELL=20,ROTATE_MS=5*60*1000;
+const PAL={green:['#d8ffe4','#22e06a'],gold:['#fff6d8','#d9a520'],purple:['#fbeaff','#b026ff']};
+const MODES=['green','gold','purple'];
+let W,H,dpr,mode=0,drops=[],lastSwitch=0,prev=0,acc=0;
+const rnd=n=>Math.random()*n, pick=()=>CHARS[rnd(CHARS.length)|0];
+
+function size(){
+  dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;
+  c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);reset();
+}
+function reset(){
+  g.shadowBlur=0;g.fillStyle='#000';g.fillRect(0,0,W,H);
+  drops=Array.from({length:Math.ceil(W/CELL)},()=>newDrop(true));
+}
+function newDrop(first){return{y:first?-rnd(H/CELL*1.2):-rnd(25),v:.35+rnd(.65),last:null,ch:''}}
+
+// Rain advances on a fixed step so it looks the same at 60 or 165 Hz.
+function rainStep(p){
+  g.fillStyle='rgba(0,0,0,.075)';g.fillRect(0,0,W,H);
+  g.font='600 '+(CELL-3)+'px Consolas,Menlo,monospace';g.textAlign='center';
+  for(let i=0;i<drops.length;i++){
+    const d=drops[i],x=i*CELL+CELL/2;d.y+=d.v;const r=Math.floor(d.y);
+    if(r===d.last)continue;
+    if(d.last!==null&&d.last>=0){cell(x,d.last);g.fillStyle=p[1];g.fillText(d.ch,x,(d.last+1)*CELL-3)}
+    d.ch=pick();d.last=r;
+    if(r>=0){cell(x,r);g.fillStyle=p[0];g.fillText(d.ch,x,(r+1)*CELL-3)}
+    if(r*CELL>H)drops[i]=newDrop(false);
+  }
+}
+function cell(x,r){g.fillStyle='#000';g.fillRect(x-CELL/2,r*CELL,CELL,CELL)}
+
+function setMode(m,t){mode=m;lastSwitch=t;reset()}
+function frame(t){
+  const dt=Math.min(.1,(t-prev)/1000);prev=t;
+  if(t-lastSwitch>ROTATE_MS)setMode((mode+1)%MODES.length,t);
+  const m=MODES[mode];
+  {acc+=dt;while(acc>=1/24){rainStep(PAL[m]);acc-=1/24}}
+  requestAnimationFrame(frame);
+}
+addEventListener('resize',size);
+addEventListener('keydown',e=>{
+  if('123'.includes(e.key))setMode(+e.key-1,performance.now());
+  if(e.key.toLowerCase()==='f')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+});
+let idle;
+function wake(){document.body.style.cursor='';clearTimeout(idle);idle=setTimeout(()=>document.body.style.cursor='none',2500)}
+addEventListener('mousemove',wake);wake();
+setTimeout(()=>hint.style.opacity=0,6000);
+size();requestAnimationFrame(t=>{prev=lastSwitch=t;frame(t)});
+</script>
+</body>
+</html>
