@@ -4,7 +4,7 @@ A falling-code screensaver in green, gold and electric purple on pitch black. It
 
 ## Run it
 
-Download `index.html` and open it in a browser.
+Open https://conquest121.github.io/code-rain/ on a phone, TV or computer, or download `index.html` and open it in a browser.
 
 | Key | What it does |
 | --- | --- |
@@ -12,8 +12,9 @@ Download `index.html` and open it in a browser.
 | 2 | Gold |
 | 3 | Electric purple |
 | F | Full screen |
+| Tap or click | Next color |
 
-If the keys do nothing, click the screen once first. The color changes by itself every 5 minutes.
+The color changes by itself every 5 minutes.
 
 ## Use it as a Windows screensaver or moving wallpaper
 

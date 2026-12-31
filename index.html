@@ -12,7 +12,7 @@ canvas{display:block;width:100vw;height:100vh}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hint">1 green rain &nbsp; 2 gold rain &nbsp; 3 electric purple &nbsp; F full screen</div>
+<div id="hint">1 green rain &nbsp; 2 gold rain &nbsp; 3 electric purple &nbsp; F full screen<br>Tap or click to change color</div>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d',{alpha:false}),hint=document.getElementById('hint');
 const CHARS='0123456789ABCDEFGHJKLMNPQRSTUVWXYZ<>[]{}/\\+=*#%&$ΔΣΩΨλπ';
@@ -60,6 +60,10 @@ addEventListener('keydown',e=>{
   if('123'.includes(e.key))setMode(+e.key-1,performance.now());
   if(e.key.toLowerCase()==='f')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
 });
+addEventListener('click',()=>setMode((mode+1)%MODES.length,performance.now()));
+// Ask phones and TVs that support it to keep the screen on.
+const stayOn=()=>{if(document.visibilityState==='visible')navigator.wakeLock?.request('screen').catch(()=>{})};
+document.addEventListener('visibilitychange',stayOn);stayOn();
 let idle;
 function wake(){document.body.style.cursor='';clearTimeout(idle);idle=setTimeout(()=>document.body.style.cursor='none',2500)}
 addEventListener('mousemove',wake);wake();
